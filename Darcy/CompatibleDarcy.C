@@ -260,14 +260,14 @@ bool CompatibleDarcy::evalSol (Vector& s, const MxFiniteElement& fe,
                                const UintVec& basis_sizes) const
 {
   s.clear();
-  if (fluxOnly)
-  {
-    Vectors eV;
+
+  Vectors eV;
+  if (fluxOnly || patm > 0.0 || rho0 > 0.0)
     if (!this->getElementSol(MNPC,elem_sizes,basis_sizes,eV))
       return false;
 
+  if (fluxOnly)
     return this->darcyFlux(s,eV,fe);
-  }
   else
     s.reserve(2+nsd);
 
@@ -280,6 +280,14 @@ bool CompatibleDarcy::evalSol (Vector& s, const MxFiniteElement& fe,
   {
     const Vec3 K = mat->getPermeability(X);
     s.push_back(K.ptr(), K.ptr()+nsd);
+  }
+
+  if (patm > 0.0 || rho0 > 0.0)
+  {
+    double pi = eV[nsd].dot(fe.basis(nsd+1)) - patm;
+    if (rho0 > 0)
+      pi -= rho0*(gravity.length()*zs + (gravity*X));
+    s.push_back(pi);
   }
 
   return true;
