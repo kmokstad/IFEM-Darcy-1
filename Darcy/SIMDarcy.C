@@ -28,6 +28,7 @@
 #include "Utilities.h"
 
 #include <cmath>
+#include <fstream>
 #include <strings.h>
 #include "tinyxml2.h"
 
@@ -112,6 +113,8 @@ bool SIMDarcy<Dim>::parse (const tinyxml2::XMLElement* elem)
     }
     else if (defaultMaterial.parse(child))
       gotMaterialData = true;
+    else if (!strcasecmp(child->Value(),"dumpbasis"))
+      utl::getAttribute(child,"file",asciiFile);
     else if (!strcasecmp(child->Value(),"anasol")) {
       IFEM::cout <<"  Parsing <anasol>"<< std::endl;
       Dim::mySol = new AnaSol(child, !this->mixedProblem());
@@ -227,6 +230,17 @@ void SIMDarcy<Dim>::registerFields (DataExporter& exporter)
 template<class Dim>
 bool SIMDarcy<Dim>::saveModel (char* fileName, int& geoBlk, int& nBlock)
 {
+  if (!asciiFile.empty())
+    for (unsigned char b = 1; b <= this->getNoBasis(); b++)
+    {
+      // Write (possibly refined) model to g2-file
+      const std::string fileName = asciiFile + std::to_string(b) + ".g2";
+      std::ofstream osg(fileName);
+      osg.precision(16);
+      IFEM::cout <<"Writing updated g2-file "<< fileName << std::endl;
+      this->dumpGeometry(osg,b);
+    }
+
   if (Dim::opt.format < 0)
     return true;
 

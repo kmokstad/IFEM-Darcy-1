@@ -205,6 +205,8 @@ private:
 
   bool newTangent  = true;  //!< True to assemble element matrices
   bool newSolution = false; //!< True if a new solution has been computed
+
+  std::string asciiFile; //!< ASCII file for basis dump
 };
 
 #endif
